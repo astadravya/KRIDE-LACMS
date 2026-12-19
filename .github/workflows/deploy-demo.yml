@@ -1,0 +1,105 @@
+# Deploy main to the Akamai Cloud (Linode) demo server (decision 0010).
+#
+# Runs only after CI passes on main, or by hand (Actions → Deploy demo → Run).
+# Does nothing until the repository variable DEMO_DEPLOY_ENABLED is "true",
+# so merging before the server exists is safe.
+#
+# One-time setup (secrets and variables in the `demo` environment):
+# see docs/deployment/demo-akamai.md. No secret is ever printed or committed.
+name: Deploy demo
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write  # push the image to GitHub Container Registry
+
+concurrency:
+  group: deploy-demo
+  cancel-in-progress: false  # never interrupt a deploy halfway
+
+jobs:
+  deploy:
+    name: Build image and deploy
+    if: >-
+      vars.DEMO_DEPLOY_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    environment:
+      name: demo
+      url: https://${{ vars.DEMO_DOMAIN }}
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+
+      - name: Image name
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}:${SHA}" >> "$GITHUB_ENV"
+
+      - name: Build and push image
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+          docker logout ghcr.io
+
+      - name: Prepare SSH (pinned host key, key file readable only by the runner)
+        env:
+          SSH_KEY: ${{ secrets.DEMO_SSH_PRIVATE_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEMO_SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host demo\n  HostName %s\n  User deploy\n  IdentityFile ~/.ssh/id_deploy\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' \
+            "${{ secrets.DEMO_SSH_HOST }}" > ~/.ssh/config
+
+      - name: Copy stack files
+        run: |
+          ssh demo 'mkdir -p ~/lacms/deploy/caddy'
+          scp compose.yaml compose.demo.yaml demo:~/lacms/
+          scp deploy/caddy/Caddyfile demo:~/lacms/deploy/caddy/
+          scp deploy/demo/deploy.sh demo:~/lacms/
+
+      - name: Deploy on the server
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          LACMS_SECRET_KEY: ${{ secrets.LACMS_SECRET_KEY }}
+          LACMS_ADMIN_PASSWORD: ${{ secrets.LACMS_ADMIN_PASSWORD }}
+          LACMS_DOMAIN: ${{ vars.DEMO_DOMAIN }}
+        # Secrets travel over SSH stdin, never as command-line arguments.
+        run: |
+          {
+            echo "GH_ACTOR=$GITHUB_ACTOR"
+            echo "GH_TOKEN=$GH_TOKEN"
+            echo "LACMS_IMAGE=$IMAGE"
+            echo "LACMS_DOMAIN=$LACMS_DOMAIN"
+            echo "POSTGRES_PASSWORD=$POSTGRES_PASSWORD"
+            echo "LACMS_SECRET_KEY=$LACMS_SECRET_KEY"
+            echo "LACMS_ADMIN_PASSWORD=$LACMS_ADMIN_PASSWORD"
+          } | ssh demo 'bash ~/lacms/deploy.sh'
+
+      - name: Check the live site
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS "https://${{ vars.DEMO_DOMAIN }}/health"; then exit 0; fi
+            sleep 5
+          done
+          echo "Demo did not become healthy" >&2
+          exit 1
+
+      - name: Remove SSH key
+        if: always()
+        run: rm -f ~/.ssh/id_deploy

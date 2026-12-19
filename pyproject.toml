@@ -8,11 +8,21 @@ version = "0.1.0"
 description = "KRIDE Land Acquisition & Compensation Management System (LACMS)"
 readme = "README.md"
 requires-python = ">=3.12"
-license = { text = "Proprietary" }
+license = "LicenseRef-Proprietary"
 dependencies = [
   "fastapi>=0.168,<1",
   "uvicorn[standard]>=0.58,<1",
+  "sqlalchemy>=2.1,<2.2",
+  "alembic>=1.20,<2",
+  "psycopg[binary]>=3.3,<4",        # PostgreSQL driver
+  "pydantic-settings>=2.16,<3",     # configuration from environment variables
+  "argon2-cffi>=25.1,<26",          # password hashing (v1.1 §10)
+  "jinja2>=3.1.6,<4",
+  "python-multipart>=0.0.37,<0.1",  # HTML form parsing
 ]
+
+[project.scripts]
+lacms = "lacms.cli:run"
 
 [project.optional-dependencies]
 dev = [
@@ -28,6 +38,15 @@ dev = [
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+lacms = [
+  "py.typed",
+  "templates/**/*.html",
+  "static/**/*",
+  "migrations/script.py.mako",
+  "migrations/versions/*.py",
+]
 
 # ---------------------------------------------------------------------------
 # Tests and coverage. CI fails if total coverage falls below 90%.
@@ -51,6 +70,8 @@ filterwarnings = ["error"]  # a deprecation today is a breakage tomorrow
 
 [tool.coverage.run]
 branch = true
+# Alembic executes migration files itself; tests/test_migrations.py covers them.
+omit = ["*/lacms/migrations/*"]
 
 [tool.coverage.report]
 show_missing = true
@@ -85,7 +106,7 @@ select = [
 ignore = ["D203", "D213"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "D"]
+"tests/**" = ["S101", "S105", "S106", "D"]  # tests use synthetic credentials
 
 [tool.mypy]
 python_version = "3.12"

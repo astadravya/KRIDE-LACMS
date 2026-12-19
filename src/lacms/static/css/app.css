@@ -1,0 +1,4 @@
+/* LACMS styles on top of Bootstrap. Keep this small; prefer Bootstrap classes. */
+.navbar-brand small { font-weight: 400; opacity: 0.8; }
+.login-card { max-width: 420px; }
+.audit-json { font-size: 0.8rem; white-space: pre-wrap; word-break: break-word; }

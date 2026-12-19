@@ -1,0 +1,24 @@
+# Local development database only (not for the demo or production).
+# Gives you the databases that `uvicorn` and `pytest` expect by default:
+#   lacms       postgresql+psycopg://lacms:lacms@localhost:5432/lacms
+#   lacms_test  postgresql+psycopg://lacms:lacms@localhost:5432/lacms_test
+#
+#   docker compose -f compose.dev.yaml up -d
+
+name: lacms-dev
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: lacms
+      POSTGRES_USER: lacms
+      POSTGRES_PASSWORD: lacms  # development only
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - devdata:/var/lib/postgresql
+      - ./deploy/docker/create-test-db.sql:/docker-entrypoint-initdb.d/create-test-db.sql:ro
+
+volumes:
+  devdata:

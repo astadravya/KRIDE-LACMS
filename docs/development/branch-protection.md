@@ -28,6 +28,7 @@ These steps need owner access on GitHub; they cannot be done from code.
        - `Lint and type check`
        - `Tests (coverage >= 90%)`
        - `Security scan`
+       - `Docker image smoke test`
 5. Bypass list: leave empty, so the rules apply to admins too.
 6. **Create**.
 
@@ -49,3 +50,4 @@ These steps need owner access on GitHub; they cannot be done from code.
 | Lint and type check | Ruff finds a lint or formatting issue, or strict mypy finds a type error |
 | Tests (coverage >= 90%) | Any test fails, any warning is raised, or coverage drops below 90% |
 | Security scan | Bandit flags insecure code, or pip-audit finds a known-vulnerable dependency |
+| Docker image smoke test | The image does not build, or the Docker stack does not start and serve `/health` and `/login` |
