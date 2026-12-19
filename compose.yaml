@@ -1,0 +1,46 @@
+# LACMS application stack: PostgreSQL + the app.
+# Same file on a laptop, the cloud demo and on-prem (decision 0005).
+#
+#   cp .env.example .env    # then edit the values
+#   docker compose up -d
+#
+# The app listens on 127.0.0.1:8000 only. Put a TLS reverse proxy in front:
+# compose.demo.yaml adds Caddy for the cloud demo; on-prem uses Nginx
+# (deploy/nginx/lacms.conf).
+
+name: lacms
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: lacms
+      POSTGRES_USER: lacms
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lacms -d lacms"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    image: ${LACMS_IMAGE:-lacms:local}
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      LACMS_ENV: ${LACMS_ENV:-production}
+      LACMS_DATABASE_URL: postgresql+psycopg://lacms:${POSTGRES_PASSWORD}@db:5432/lacms
+      LACMS_SECRET_KEY: ${LACMS_SECRET_KEY:?set LACMS_SECRET_KEY in .env}
+      LACMS_COOKIE_SECURE: ${LACMS_COOKIE_SECURE:-true}
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
+    ports:
+      - "127.0.0.1:8000:8000"
+
+volumes:
+  pgdata:

@@ -1,0 +1,113 @@
+# Quality gate for every pull request and every push to main.
+# Branch protection on `main` requires all five jobs below to pass before a
+# merge is allowed. A green run on main triggers deploy-demo.yml. See docs/development/branch-protection.md.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  client-data-guard:
+    name: Client data guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Block real client workbooks and documents
+        run: python -m scripts.check_no_client_data
+
+  lint:
+    name: Lint and type check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - name: Ruff lint
+        run: ruff check --output-format=github .
+      - name: Ruff format
+        run: ruff format --check .
+      - name: Mypy (strict)
+        run: mypy
+
+  test:
+    name: Tests (coverage >= 90%)
+    runs-on: ubuntu-latest
+    services:
+      # Tests run against real PostgreSQL: the audit log relies on its triggers.
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: lacms_test
+          POSTGRES_USER: lacms
+          POSTGRES_PASSWORD: lacms
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U lacms" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      LACMS_TEST_DATABASE_URL: postgresql+psycopg://lacms:lacms@localhost:5432/lacms_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - name: Pytest with coverage gate
+        # --cov-fail-under=90 is set in pyproject.toml; pytest exits non-zero below it.
+        run: pytest
+
+  security:
+    name: Security scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - name: Bandit (code)
+        run: bandit -c pyproject.toml -r src scripts
+      - name: pip-audit (dependencies)
+        run: pip-audit --skip-editable
+
+  docker:
+    name: Docker image smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Write a throwaway .env (random, used only inside this job)
+        run: |
+          {
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)"
+            echo "LACMS_SECRET_KEY=$(openssl rand -hex 32)"
+          } > .env
+      - name: Build and start the stack exactly as the servers do
+        run: docker compose up -d --build --wait --wait-timeout 180
+      - name: App answers health and login
+        run: |
+          curl -fsS http://127.0.0.1:8000/health
+          curl -fsS http://127.0.0.1:8000/login | grep -q 'name="csrf_token"'
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs

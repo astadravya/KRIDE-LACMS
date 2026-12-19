@@ -1,0 +1,24 @@
+# Cloud demo add-on: Caddy terminates HTTPS with an automatic Let's Encrypt
+# certificate for LACMS_DOMAIN (decision 0010).
+#
+#   docker compose -f compose.yaml -f compose.demo.yaml up -d
+
+services:
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      LACMS_DOMAIN: ${LACMS_DOMAIN:?set LACMS_DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
