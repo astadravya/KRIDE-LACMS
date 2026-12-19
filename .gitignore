@@ -1,0 +1,64 @@
+# ---------------------------------------------------------------------------
+# CLIENT DATA GUARD — keep real KRIDE/KIADB data out of this repository.
+# The client workbooks contain owner names, phone numbers and bank details.
+# Only synthetic data may be committed, and only under tests/fixtures/synthetic/.
+# See docs/decisions/0006-synthetic-demo-data-only.md.
+# ---------------------------------------------------------------------------
+*.xlsx
+*.xlsm
+*.xls
+*.xlsb
+*.ods
+*.csv
+*.tsv
+*.docx
+*.doc
+*.pptx
+*.ppt
+*.pdf
+*.sql.gz
+*.dump
+*.bak
+client-data/
+client_data/
+source-data/
+uploads/
+media/
+backups/
+# Synthetic fixtures are the only allowed exception.
+!tests/fixtures/synthetic/
+!tests/fixtures/synthetic/**
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.python-version
+
+# Tooling caches and reports
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
