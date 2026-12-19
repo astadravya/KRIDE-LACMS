@@ -1,6 +1,6 @@
 # 0007. Host the code on GitHub and run CI with GitHub Actions
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by [0009](0009-public-repository.md) (repository is now public)
 - **Date:** 2026-12-19
 - **Decided by:** Vasu D G
 

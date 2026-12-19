@@ -12,5 +12,6 @@ a new record that supersedes the old one. Start from
 | [0004](0004-cloud-demo-first-on-prem-production.md) | Cloud demo first; on-prem production later | Accepted | 2026-12-19 |
 | [0005](0005-docker-packaging.md) | Package and run with Docker | Accepted | 2026-12-19 |
 | [0006](0006-synthetic-demo-data-only.md) | Only synthetic data in the repo and cloud demo | Accepted | 2026-12-19 |
-| [0007](0007-github-and-github-actions.md) | GitHub for code, GitHub Actions for CI | Accepted | 2026-12-19 |
+| [0007](0007-github-and-github-actions.md) | GitHub for code, GitHub Actions for CI | Accepted (amended by 0009) | 2026-12-19 |
 | [0008](0008-modular-monolith-stack.md) | Modular monolith on FastAPI, PostgreSQL, Jinja2 | Accepted | 2026-12-19 |
+| [0009](0009-public-repository.md) | Make the repository public | Accepted | 2026-12-19 |

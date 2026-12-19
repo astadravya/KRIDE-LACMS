@@ -3,11 +3,8 @@
 Goal: nothing reaches `main` unless CI is green and the owner approved it.
 These steps need owner access on GitHub; they cannot be done from code.
 
-> Branch protection on **private** repositories needs a paid GitHub plan
-> (Pro, Team or Enterprise). On GitHub Free, the rules below are shown but not
-> enforced for private repos. If the account stays on Free, CI still runs and
-> reports failures on every PR, but merging a red PR is only prevented by
-> discipline. Upgrading to GitHub Pro enables enforcement.
+> The repository is public ([decision 0009](../decisions/0009-public-repository.md)),
+> so these rules are enforced on the free GitHub plan.
 
 ## Steps (ruleset, recommended)
 

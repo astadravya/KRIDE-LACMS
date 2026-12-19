@@ -15,3 +15,4 @@ All notable changes are recorded here. Format follows
 - GitHub Actions CI, pull request template, CODEOWNERS, pre-commit hooks.
 - Client-data guard (`.gitignore` rules and `scripts/check_no_client_data.py`).
 - Branch-protection setup guide.
+- Decision 0009: the repository is public (amends 0007).
