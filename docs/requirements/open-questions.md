@@ -17,3 +17,4 @@ it here and set the status to **Answered**.
 | Q9 | Is SAP Finance integration needed later, and which system is authoritative for financial postings? | §13.9 | Finance, integrations | Open |
 | Q10 | What are the document retention, personal-data access, hosting, backup and DR requirements? | §13.10 | Deployment, security | Open |
 | Q11 | Can a property carry another corridor's ID prefix? The C2 master sheet has 10 `C4…` property IDs and the C4 main sheet has 1 `C2…` ID. Are these cross-corridor properties, data-entry errors, or transfers? | Workbook review, 2026-12-19 | Property master, imports | Open |
+| Q12 | Confirm the initial roles (admin, management, land, finance, KIADB, auditor) and the login policy: 12-character minimum password, lock for 15 minutes after 5 wrong passwords, logout after 30 minutes idle or 8 hours. | Step 2, [decision 0011](../decisions/0011-login-sessions-and-csrf.md) | Access control | Open |

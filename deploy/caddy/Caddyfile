@@ -1,0 +1,12 @@
+# HTTPS front for the cloud demo. Caddy obtains and renews the certificate.
+{$LACMS_DOMAIN} {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	request_body {
+		max_size 10MB
+	}
+	reverse_proxy app:8000
+}

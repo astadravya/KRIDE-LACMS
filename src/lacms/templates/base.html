@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}LACMS{% endblock %} · KRIDE LACMS</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}">
+</head>
+<body class="bg-light">
+  <nav class="navbar navbar-expand-md navbar-dark bg-primary mb-4">
+    <div class="container">
+      <a class="navbar-brand" href="/">KRIDE LACMS <small>Land Acquisition &amp; Compensation</small></a>
+      {% if user %}
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav"
+              aria-controls="nav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="nav">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item"><a class="nav-link" href="/dashboard">Dashboard</a></li>
+          {% if user.has_any_role('admin', 'auditor') %}
+          <li class="nav-item"><a class="nav-link" href="/audit">Audit trail</a></li>
+          {% endif %}
+        </ul>
+        <span class="navbar-text text-white me-3">{{ user.full_name }}</span>
+        <form method="post" action="/logout" class="d-flex">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn-outline-light btn-sm" type="submit">Log out</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+  </nav>
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="container text-muted small mt-5 mb-3">
+    LACMS v{{ app_version }} · Demo build with synthetic data only
+  </footer>
+  <script src="{{ url_for('static', path='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+</body>
+</html>

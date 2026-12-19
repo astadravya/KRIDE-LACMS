@@ -1,0 +1,62 @@
+#cloud-config
+# One-time setup for the LACMS demo server on Akamai Cloud (Linode).
+# Paste into "Add User Data" when creating the Linode (Ubuntu 24.04 LTS).
+# Before pasting, replace the line marked REPLACE with the PUBLIC deploy key
+# (the contents of lacms_demo_deploy.pub). Never paste a private key here.
+# See docs/deployment/demo-akamai.md.
+
+package_update: true
+package_upgrade: true
+packages:
+  - ca-certificates
+  - curl
+  - ufw
+  - fail2ban
+  - unattended-upgrades
+
+users:
+  - name: deploy
+    shell: /bin/bash
+    groups: [docker]
+    lock_passwd: true
+    ssh_authorized_keys:
+      - ssh-ed25519 AAAA...REPLACE-WITH-YOUR-PUBLIC-DEPLOY-KEY... lacms-demo-deploy
+
+groups:
+  - docker
+
+ssh_pwauth: false
+disable_root: true
+
+swap:
+  filename: /swapfile
+  size: 1G
+
+write_files:
+  - path: /etc/ssh/sshd_config.d/60-lacms.conf
+    content: |
+      PermitRootLogin no
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+
+runcmd:
+  # Docker Engine and Compose plugin from Docker's official repository.
+  - install -m 0755 -d /etc/apt/keyrings
+  - curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+  - chmod a+r /etc/apt/keyrings/docker.asc
+  - >-
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc]
+    https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo $VERSION_CODENAME) stable"
+    > /etc/apt/sources.list.d/docker.list
+  - apt-get update
+  - apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+  - systemctl enable --now docker
+  # Firewall: SSH and web only. (Docker publishes only 80/443; the app port is localhost-only.)
+  - ufw default deny incoming
+  - ufw allow OpenSSH
+  - ufw allow 80/tcp
+  - ufw allow 443/tcp
+  - ufw --force enable
+  - systemctl enable --now fail2ban
+  - systemctl restart ssh
+  - mkdir -p /home/deploy/lacms && chown -R deploy:deploy /home/deploy/lacms

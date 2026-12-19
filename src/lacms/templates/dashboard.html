@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1 class="h3">Welcome, {{ user.full_name }}</h1>
+<p class="text-muted">
+  Organisation: {{ user.organisation }} ·
+  Roles:
+  {% for role in user.roles | sort(attribute='name') %}
+    <span class="badge text-bg-secondary" title="{{ role.label }}">{{ role.name }}</span>
+  {% endfor %}
+</p>
+<div class="alert alert-info">
+  This is the application foundation. Property, valuation, finance and handover
+  screens arrive in the next steps.
+</div>
+{% endblock %}

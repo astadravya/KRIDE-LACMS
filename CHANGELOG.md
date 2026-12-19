@@ -16,3 +16,14 @@ All notable changes are recorded here. Format follows
 - Client-data guard (`.gitignore` rules and `scripts/check_no_client_data.py`).
 - Branch-protection setup guide.
 - Decision 0009: the repository is public (amends 0007).
+- Application foundation (step 2): settings from environment, PostgreSQL with
+  SQLAlchemy 2 and Alembic (migration 0001), users and six roles, Argon2id
+  passwords, server-side sessions with idle/absolute expiry, account lockout,
+  signed CSRF tokens, security headers, append-only audit log enforced by
+  PostgreSQL triggers, Jinja2 + vendored Bootstrap 5.3.9 pages (login,
+  dashboard, audit trail), `lacms` admin CLI.
+- Docker image, `compose.yaml` (app + PostgreSQL), demo add-on with Caddy
+  HTTPS, Nginx example for on-prem, local dev database compose file.
+- CI: tests on PostgreSQL 18, Docker image smoke test. Deploy-demo workflow
+  for Akamai Cloud, server cloud-init, deployment guides.
+- Decisions 0010–0013 (proposed); open question Q12.
